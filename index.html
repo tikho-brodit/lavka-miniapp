@@ -24,7 +24,12 @@ body{font-family:-apple-system,'Helvetica Neue',sans-serif;background:#f0f4f8;mi
 .page{display:none}.page.active{display:block}
 .banner-slider{position:relative;overflow:hidden}
 .banner-track{display:flex;transition:transform .3s ease}
-.banner-slide{min-width:100%;padding:24px 20px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:140px;text-align:center}
+.banner-slide{min-width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:160px;text-align:center;position:relative;overflow:hidden}
+.banner-slide.text-mode{padding:24px 20px 20px}
+.banner-slide.img-mode{padding:0;min-height:200px}
+.banner-bg-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.banner-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.32);z-index:1}
+.banner-slide-content{position:relative;z-index:2;padding:20px}
 .banner-title{font-size:28px;font-weight:900;letter-spacing:4px;margin-bottom:6px}
 .banner-sub{font-size:13px;opacity:.8}
 .banner-dots{display:flex;justify-content:center;gap:5px;padding:8px 0 4px}
@@ -191,9 +196,8 @@ textarea.finp{resize:vertical;min-height:60px}
 // НАСТРОЙКИ — замените на свои данные
 // ════════════════════════════════════════════
 const CONFIG = {
-  // Вставьте URL вашего бэкенда после деплоя на Render.com
-  // Пример: 'https://lavka-backend.onrender.com'
-  backendUrl: 'https://YOUR-BACKEND.onrender.com',
+  // Бэкенд на Render.com
+  backendUrl: 'https://lavka-backend.onrender.com',
 
   // ID администратора в Telegram (узнайте через @userinfobot)
   adminTelegramId: 'YOUR_ADMIN_TELEGRAM_ID',
@@ -301,16 +305,26 @@ function renderBanners(){
   area.innerHTML=`
     <div class="banner-slider">
       <div class="banner-track" id="btrack">
-        ${banners.map(b=>`
-          <div class="banner-slide" style="background:${b.bgColor};color:${b.textColor}">
+        ${banners.map(b=>{
+          if(b.image){
+            return `<div class="banner-slide img-mode">
+              <img class="banner-bg-img" src="${b.image}">
+              <div class="banner-overlay"></div>
+              <div class="banner-slide-content" style="color:#fff">
+                ${b.title?`<div class="banner-title">${b.title}</div>`:''}
+                ${b.subtitle?`<div class="banner-sub">${b.subtitle}</div>`:''}
+              </div>
+            </div>`;
+          }
+          return `<div class="banner-slide text-mode" style="background:${b.bgColor};color:${b.textColor}">
             <div style="font-size:36px;margin-bottom:8px">${b.emoji}</div>
             <div class="banner-title">${b.title}</div>
             <div class="banner-sub">${b.subtitle}</div>
-          </div>
-        `).join('')}
+          </div>`;
+        }).join('')}
       </div>
     </div>
-    ${banners.length>1?`<div class="banner-dots" style="background:${banners[bIdx].bgColor}">${banners.map((_,i)=>`<div class="bdot ${i===bIdx?'active':''}" onclick="goBanner(${i})"></div>`).join('')}</div>`:''}
+    ${banners.length>1?`<div class="banner-dots" style="background:${banners[bIdx].image?'#333':banners[bIdx].bgColor}">${banners.map((_,i)=>`<div class="bdot ${i===bIdx?'active':''}" onclick="goBanner(${i})"></div>`).join('')}</div>`:''}
   `;
 }
 function goBanner(i){
@@ -598,9 +612,11 @@ function renderTabOrders(){
 function renderTabBanners(){
   return banners.map(b=>`
     <div class="bnr-card">
-      <div class="bnr-preview" style="background:${b.bgColor};color:${b.textColor}">
-        <span style="font-size:30px">${b.emoji}</span>
-        <div><div class="bnr-prev-title">${b.title}</div><div style="font-size:11px;opacity:.8">${b.subtitle}</div></div>
+      <div class="bnr-preview" style="${b.image?`background:url(${b.image}) center/cover;min-height:90px;`:(`background:${b.bgColor};color:${b.textColor}`)}">
+        ${b.image
+          ? `<div style="background:rgba(0,0,0,.4);border-radius:8px;padding:8px 14px;color:#fff;font-weight:700;font-size:14px">${b.title||'Баннер с фото'}</div>`
+          : `<span style="font-size:30px">${b.emoji}</span><div><div class="bnr-prev-title" style="color:${b.textColor}">${b.title}</div><div style="font-size:11px;opacity:.8;color:${b.textColor}">${b.subtitle}</div></div>`
+        }
       </div>
       <div class="bnr-ftr">
         <button class="ebtn" onclick="editBanner(${b.id})" style="flex:1">✏ Редактировать</button>
@@ -776,23 +792,65 @@ function addBanner(){
   openModal(`
     <button class="mclose" onclick="closeModal()">×</button>
     <h3>Новый баннер</h3>
-    <span class="slbl">Эмодзи</span><input class="finp" id="nb-emo" value="🎉">
-    <span class="slbl">Заголовок</span><input class="finp" id="nb-title" placeholder="ЛАВКА">
-    <span class="slbl">Подзаголовок</span><input class="finp" id="nb-sub" placeholder="Текст">
-    <div style="display:flex;gap:12px;margin-top:6px">
-      <div style="flex:1"><span class="slbl">Цвет фона</span><input type="color" id="nb-bg" value="#00A8E8" style="width:100%;height:36px;border:1px solid var(--border);border-radius:8px;cursor:pointer"></div>
-      <div style="flex:1"><span class="slbl">Цвет текста</span><input type="color" id="nb-txt" value="#ffffff" style="width:100%;height:36px;border:1px solid var(--border);border-radius:8px;cursor:pointer"></div>
+    <div style="background:var(--blue-light);border-radius:8px;padding:10px;font-size:12px;color:var(--blue-dark);margin-bottom:10px">
+      📐 Рекомендуемый размер фото: <strong>1080 × 480 пикселей</strong> (горизонтальное, соотношение ~2:1)
+    </div>
+    <div class="img-upload-area" id="nb-img-area">
+      <input type="file" accept="image/*" onchange="handleNewBannerImg(this)">
+      <div style="font-size:13px;color:var(--muted)">📷 Загрузить фото для баннера<br><span style="font-size:11px">(необязательно — можно использовать цвет и эмодзи)</span></div>
+    </div>
+    <input type="hidden" id="nb-img-data">
+    <div id="nb-text-fields">
+      <span class="slbl">Эмодзи (если без фото)</span><input class="finp" id="nb-emo" value="🎉">
+      <span class="slbl">Заголовок</span><input class="finp" id="nb-title" placeholder="ЛАВКА">
+      <span class="slbl">Подзаголовок</span><input class="finp" id="nb-sub" placeholder="Текст">
+      <div style="display:flex;gap:12px;margin-top:6px">
+        <div style="flex:1"><span class="slbl">Цвет фона</span><input type="color" id="nb-bg" value="#00A8E8" style="width:100%;height:36px;border:1px solid var(--border);border-radius:8px;cursor:pointer"></div>
+        <div style="flex:1"><span class="slbl">Цвет текста</span><input type="color" id="nb-txt" value="#ffffff" style="width:100%;height:36px;border:1px solid var(--border);border-radius:8px;cursor:pointer"></div>
+      </div>
     </div>
     <div class="macts"><button class="mcancel" onclick="closeModal()">Отмена</button><button class="msave" onclick="createBanner()">Добавить</button></div>
   `);
 }
-function createBanner(){banners.push({id:Date.now(),emoji:document.getElementById('nb-emo').value||'🎉',title:document.getElementById('nb-title').value||'ЛАВКА',subtitle:document.getElementById('nb-sub').value||'',bgColor:document.getElementById('nb-bg').value,textColor:document.getElementById('nb-txt').value});closeModal();renderBanners();renderAdmin()}
+function handleNewBannerImg(inp){
+  const f=inp.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    document.getElementById('nb-img-data').value=e.target.result;
+    const a=document.getElementById('nb-img-area');
+    if(a)a.innerHTML=`<img src="${e.target.result}" style="width:100%;height:100px;object-fit:cover;border-radius:6px;display:block"><input type="file" accept="image/*" onchange="handleNewBannerImg(this)" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%"><div style="font-size:11px;color:var(--muted);margin-top:4px">Нажмите, чтобы заменить</div>`;
+  };
+  r.readAsDataURL(f);
+}
+function createBanner(){
+  const imgData=document.getElementById('nb-img-data')?.value||null;
+  banners.push({
+    id:Date.now(),
+    image:imgData||null,
+    emoji:document.getElementById('nb-emo')?.value||'🎉',
+    title:document.getElementById('nb-title')?.value||'',
+    subtitle:document.getElementById('nb-sub')?.value||'',
+    bgColor:document.getElementById('nb-bg')?.value||'#00A8E8',
+    textColor:document.getElementById('nb-txt')?.value||'#ffffff'
+  });
+  closeModal();renderBanners();renderAdmin();
+}
 function editBanner(id){
   const b=banners.find(x=>x.id===id);
   openModal(`
     <button class="mclose" onclick="closeModal()">×</button>
     <h3>Редактировать баннер</h3>
-    <span class="slbl">Эмодзи</span><input class="finp" id="eb-emo" value="${b.emoji}">
+    <div style="background:var(--blue-light);border-radius:8px;padding:10px;font-size:12px;color:var(--blue-dark);margin-bottom:10px">
+      📐 Рекомендуемый размер: <strong>1080 × 480 пикселей</strong>
+    </div>
+    <div class="img-upload-area" id="eb-img-area-${id}" style="position:relative">
+      ${b.image?`<img src="${b.image}" style="width:100%;height:100px;object-fit:cover;border-radius:6px;display:block">`:''}
+      <input type="file" accept="image/*" onchange="handleEditBannerImg(${id},this)" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%">
+      <div style="font-size:12px;color:var(--muted);margin-top:${b.image?'4':'0'}px">${b.image?'Нажмите, чтобы заменить фото':'📷 Загрузить фото (необязательно)'}</div>
+    </div>
+    ${b.image?`<button onclick="clearBannerImg(${id})" style="background:none;border:1px solid var(--red);color:var(--red);border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;margin-bottom:8px">✕ Удалить фото</button>`:''}
+    <input type="hidden" id="eb-img-data-${id}" value="${b.image||''}">
+    <span class="slbl">Эмодзи (если без фото)</span><input class="finp" id="eb-emo" value="${b.emoji||''}">
     <span class="slbl">Заголовок</span><input class="finp" id="eb-title" value="${b.title}">
     <span class="slbl">Подзаголовок</span><input class="finp" id="eb-sub" value="${b.subtitle}">
     <div style="display:flex;gap:12px;margin-top:6px">
@@ -802,6 +860,17 @@ function editBanner(id){
     <div class="macts"><button class="mcancel" onclick="closeModal()">Отмена</button><button class="msave" onclick="saveBanner(${id})">Сохранить</button></div>
   `);
 }
+function handleEditBannerImg(id,inp){
+  const f=inp.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    document.getElementById(`eb-img-data-${id}`).value=e.target.result;
+    const a=document.getElementById(`eb-img-area-${id}`);
+    if(a)a.innerHTML=`<img src="${e.target.result}" style="width:100%;height:100px;object-fit:cover;border-radius:6px;display:block"><input type="file" accept="image/*" onchange="handleEditBannerImg(${id},this)" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%"><div style="font-size:11px;color:var(--muted);margin-top:4px">Нажмите, чтобы заменить</div>`;
+  };
+  r.readAsDataURL(f);
+}
+function clearBannerImg(id){const b=banners.find(x=>x.id===id);if(b)b.image=null;editBanner(id)}
 function saveBanner(id){const b=banners.find(x=>x.id===id);b.emoji=document.getElementById('eb-emo').value;b.title=document.getElementById('eb-title').value;b.subtitle=document.getElementById('eb-sub').value;b.bgColor=document.getElementById('eb-bg').value;b.textColor=document.getElementById('eb-txt').value;closeModal();renderBanners();renderAdmin()}
 
 function openModal(html){document.getElementById('mbox').innerHTML=html;document.getElementById('moverlay').style.display='flex'}
